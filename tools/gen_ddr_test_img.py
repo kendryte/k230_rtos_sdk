@@ -160,7 +160,7 @@ def get_preferred_mirror(vpu_filename: str, cpu_filename: str) -> str:
     Returns the base URL of the first working mirror.
     """
     mirrors = [
-        "https://kendryte-download.canaan-creative.com/k230/downloads/dl/ddr_test",
+        "https://download.kendryte.com/k230/downloads/dl/ddr_test",
         "https://ai.b-bug.org/k230/downloads/dl/ddr_test",
     ]
 

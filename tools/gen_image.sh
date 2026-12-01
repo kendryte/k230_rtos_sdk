@@ -212,7 +212,7 @@ if [ "$IS_CI" = "2" ]; then
     cat <<EOF > "$output_file"
 请从网络下载模型文件并解压，将“ai_poc/kmodel”下的模型文件复制到SDCARD分区的“examples/kmodel”目录
 Please download the model file from the Internet and decompress it. Copy the model file under "ai_poc/kmodel" to the "examples/kmodel" directory of the SDCARD partition.
-下载地址为https://kendryte-download.canaan-creative.com/k230/downloads/kmodel/kmodel_v$nncase_version.tgz
+下载地址为https://download.kendryte.com/k230/downloads/kmodel/kmodel_v$nncase_version.tgz
 EOF
 fi
 

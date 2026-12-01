@@ -24,7 +24,7 @@ ifeq ($(MAKECMDGOALS), install)
 ifeq ($(NATIVE_BUILD),1)
     DOWNLOAD_SERVER ?= https://ai.b-bug.org/k230/toolchain
 else
-    DOWNLOAD_SERVER ?= https://kendryte-download.canaan-creative.com/k230/toolchain
+    DOWNLOAD_SERVER ?= https://download.kendryte.com/k230/toolchain
 
     ifeq ($(CI),true)
         DOWNLOAD_SERVER := https://github.com/kendryte/canmv_k230/releases/download/v1.1/

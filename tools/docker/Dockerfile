@@ -51,12 +51,12 @@ RUN mkdir -p ~/.bin && \
 RUN mkdir -p ~/.kendryte/k230_toolchains/
 
 # Download and extract the RISC-V toolchain
-RUN curl -L https://kendryte-download.canaan-creative.com/k230/toolchain/riscv64-unknown-linux-musl-rv64imafdcv-lp64d-20230420.tar.bz2 -o /root/.kendryte/k230_toolchains/riscv64-unknown-linux-musl-rv64imafdcv-lp64d-20230420.tar.bz2 && \
+RUN curl -L https://download.kendryte.com/k230/toolchain/riscv64-unknown-linux-musl-rv64imafdcv-lp64d-20230420.tar.bz2 -o /root/.kendryte/k230_toolchains/riscv64-unknown-linux-musl-rv64imafdcv-lp64d-20230420.tar.bz2 && \
     tar xf /root/.kendryte/k230_toolchains/riscv64-unknown-linux-musl-rv64imafdcv-lp64d-20230420.tar.bz2 -C /root/.kendryte/k230_toolchains/ && \
     rm -rf /root/.kendryte/k230_toolchains/riscv64-unknown-linux-musl-rv64imafdcv-lp64d-20230420.tar.bz2
 
 # Download and extract the Xuantie-900 toolchain
-RUN curl -L https://kendryte-download.canaan-creative.com/k230/toolchain/Xuantie-900-gcc-linux-5.10.4-glibc-x86_64-V2.6.0.tar.bz2 -o /root/.kendryte/k230_toolchains/Xuantie-900-gcc-linux-5.10.4-glibc-x86_64-V2.6.0.tar.bz2 && \
+RUN curl -L https://download.kendryte.com/k230/toolchain/Xuantie-900-gcc-linux-5.10.4-glibc-x86_64-V2.6.0.tar.bz2 -o /root/.kendryte/k230_toolchains/Xuantie-900-gcc-linux-5.10.4-glibc-x86_64-V2.6.0.tar.bz2 && \
     tar xf /root/.kendryte/k230_toolchains/Xuantie-900-gcc-linux-5.10.4-glibc-x86_64-V2.6.0.tar.bz2 -C /root/.kendryte/k230_toolchains/ && \
     rm -rf /root/.kendryte/k230_toolchains/Xuantie-900-gcc-linux-5.10.4-glibc-x86_64-V2.6.0.tar.bz2
 
