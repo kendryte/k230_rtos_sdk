@@ -14,10 +14,9 @@ endif
 
 build:
 ifeq ($(CONFIG_UBOOT_USE_PREBUILT),y)
-	@echo "Using prebuilt U-Boot binaries, skipping compilation"
+	@echo "Using prebuilt U-Boot SPL binary, skipping compilation"
 	@mkdir -p $(SDK_UBOOT_BUILD_DIR)/spl
 	@cp $(SDK_BOARD_DIR)/$(CONFIG_UBOOT_PREBUILT_SPL_PATH) $(SDK_UBOOT_BUILD_DIR)/spl/u-boot-spl.bin
-	@cp $(SDK_BOARD_DIR)/$(CONFIG_UBOOT_PREBUILT_UBOOT_PATH) $(SDK_UBOOT_BUILD_DIR)/u-boot.bin
 else
 	@echo "Building U-Boot from source"
 	@python3 $(SDK_TOOLS_DIR)/gen_uboot_secure_header.py --config $(SDK_SRC_ROOT_DIR)/.config --output $(SDK_UBOOT_SRC_DIR)/uboot/board/kendryte/common/secure_boot_config_autogen.h
@@ -30,7 +29,7 @@ endif
 	@python3 $(SDK_TOOLS_DIR)/gen_otp_config.py --config $(SDK_SRC_ROOT_DIR)/.config -o $(SDK_BUILD_IMAGES_DIR)/uboot/otp_config.json --bin-output $(SDK_BUILD_IMAGES_DIR)/uboot/otp_data.kdimg --lock-output $(SDK_BUILD_IMAGES_DIR)/uboot/otp_key_lock.kdimg --full-output $(SDK_BUILD_IMAGES_DIR)/uboot/otp_full.kdimg
 
 all: build
-	@python3 $(SDK_TOOLS_DIR)/gen_image_uboot.py -s $(SDK_UBOOT_BUILD_DIR)/spl/u-boot-spl.bin -u $(SDK_UBOOT_BUILD_DIR)/u-boot.bin
+	@python3 $(SDK_TOOLS_DIR)/gen_image_uboot.py -s $(SDK_UBOOT_BUILD_DIR)/spl/u-boot-spl.bin
 
 clean:
 	@if [ -f $(SDK_UBOOT_BUILD_DIR)/Makefile ]; then $(MAKE) -C $(SDK_UBOOT_BUILD_DIR) ARCH=riscv clean; fi

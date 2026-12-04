@@ -46,7 +46,16 @@ jobs:
             cmake libyaml-dev scons mtools bzip2
           python3 -m venv ~/.canmv_venv
           source ~/.canmv_venv/bin/activate
-          pip3 install pycryptodome gmssl jsonschema jinja2 toml
+          pip3 install pycryptodome gmssl jsonschema jinja2 toml cryptography
+
+      - name: Check OTA package and ABI
+        run: |
+          source ~/.canmv_venv/bin/activate
+          python3 -m unittest discover -s tools/tests -p test_gen_ota_pkg.py
+          cc -std=c11 -Wall -Wextra -Werror -fsyntax-only \
+            -Isrc/rtsmart/rtsmart/kernel/bsp/maix3/components/ota \
+            -Isrc/rtsmart/libs/rtsmart_hal/components/k230_ota \
+            tools/tests/ota_abi_check.c
 
       - name: Download toolchains
         run: |

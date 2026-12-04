@@ -68,27 +68,21 @@ def gen_cfg(cfg_path: Path) -> None:
 \tpartition ota_meta {
 \t\tin-partition-table = false
 \t\toffset = 0xf0000
-\t\tsize = 0x800
+\t\tsize = 0x2000
 \t}
 
-\tpartition spl {
+\tpartition spl_a {
 \t\tin-partition-table = false
 \t\toffset = 0x100000
+\t\tsize = 512K
 \t\timage = "uboot/fn_u-boot-spl.bin"
 \t}
 
-\t# TODO: Update to use fat partition
-\tpartition uboot_env {
+\tpartition spl_b {
 \t\tin-partition-table = false
-\t\toffset = 0x1e0000
-\t\tsize = 0x10000
-\t\timage = "uboot/env.bin"
-\t}
-
-\tpartition uboot {
-\t\tin-partition-table = false
-\t\toffset = 0x200000
-\t\timage = "uboot/fn_ug_u-boot.bin"
+\t\toffset = 0x180000
+\t\tsize = 512K
+\t\timage = "uboot/fn_u-boot-spl.bin"
 \t}
 
 \tpartition rtt_a {

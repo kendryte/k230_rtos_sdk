@@ -126,4 +126,117 @@ menu "RT-Smart Configuration"
             default n
     endmenu
 
+    menuconfig ENABLE_OTA
+        bool "Enable OTA v2 (A/B update)"
+        default y
+        help
+            Enable the K230 OTA v2 stack: RT-Smart /dev/ota driver and A/B /bin
+            support, userspace libk230_ota, CanMV ota module, OTA examples, and
+            .kota package generation.
+
+            Disable only on non-OTA products to save footprint and remove the
+            /dev/ota flash-update interface. A kernel built with ENABLE_OTA=n
+            cannot confirm trial boots or disarm SPL-armed WDT0; never deploy
+            it via an OTA trial update.
+
+        if ENABLE_OTA
+            config OTA_CONFIRM_TIMEOUT_SEC
+                int "Trial boot confirm deadline (seconds)"
+                default 120
+                range 30 3600
+                help
+                    A trial boot that is not confirmed within this time is reset
+                    so SPL can count the attempt and eventually roll back. The
+                    SPL-armed WDT0 keeps running and is fed by the kernel until
+                    the boot is confirmed or this deadline passes, so a kernel
+                    hang or panic during the trial also resets the SoC.
+                    RT-Smart-only builds (no CanMV) confirm nothing on their
+                    own: the application must call k230_ota_confirm_boot() once
+                    it is healthy, or every update rolls back after three
+                    unconfirmed trial boots.
+
+            config OTA_AUTO_CONFIRM
+                bool "Confirm trial boots automatically once CanMV MicroPython starts"
+                default y if SDK_ENABLE_CANMV
+                default n
+                help
+                    The CanMV port confirms a trial boot after the MicroPython
+                    runtime has started and boot.py (if any) ran without raising.
+                    Disable it to make the application decide with ota.confirm().
+                    RT-Smart-only applications must call k230_ota_confirm_boot().
+
+            config OTA_FS_RECOVER_CMD
+                string "Boot command that finishes FS overlay updates (RT-Smart-only images)"
+                default "/sdcard/app/examples/peripheral/ota.elf fs-recover" if !SDK_ENABLE_CANMV && RTSMART_PERIPHERAL_ENABLE_OTA
+                default ""
+                help
+                    FS overlays (KFS1) of an A/B package are installed on the first
+                    boot of the new slot, and an FS-only trial that failed is
+                    reverted at boot. CanMV does this itself before boot.py. On
+                    RT-Smart-only images the kernel runs this command (and waits
+                    for it) before CONFIG_RTT_AUTO_EXEC_CMD, but only when an
+                    overlay journal exists under /sdcard, /data or /bin/.ota or
+                    SPL requested a revert. Leave empty if the application calls
+                    k230_ota_fs_recover() itself at startup. Not run under secure
+                    boot (only the preloaded image is executed there).
+
+            config OTA_REQUIRE_SIGNATURE
+                bool "Reject unsigned OTA packages"
+                default n
+
+            config OTA_PUBKEY_FILE
+                string "OTA package verification public key (raw blob, empty = none)"
+                default ""
+                help
+                    Raw public key exported by tools/gen_ota_pkg.py
+                    --export-pubkey-bin (ECDSA-P256/SM2: x||y, 64 B; RSA-2048:
+                    n||e_le32, 260 B). It is compiled into the kernel, which then
+                    requires every package to carry a matching signature and
+                    refuses runtime key changes. Relative paths are resolved
+                    against the SDK root.
+
+            choice OTA_PUBKEY_ALGO
+                prompt "OTA key algorithm (device public key and package signing)"
+                depends on OTA_PUBKEY_FILE != "" || OTA_PKG_SIGN_KEY != ""
+                default OTA_PUBKEY_ALGO_ECDSA_P256
+
+                config OTA_PUBKEY_ALGO_ECDSA_P256
+                    bool "ECDSA-P256"
+                config OTA_PUBKEY_ALGO_RSA2048_PSS
+                    bool "RSA-2048-PSS"
+                config OTA_PUBKEY_ALGO_SM2
+                    bool "SM2"
+            endchoice
+
+            config OTA_PKG_INCLUDE_SPL
+                bool "Include SPL in the generated .kota package"
+                default n
+                help
+                    Current layouts keep two SPL copies (spl_a, spl_b) and the
+                    device writes and verifies spl_b before spl_a, so a power cut
+                    leaves a bootable copy. Boards still flashed with an older
+                    single-"spl" layout get that one copy overwritten in place,
+                    and a power cut during that write bricks them. Leave this off
+                    unless the release needs a new SPL; installing it also
+                    requires the ALLOW_SPL flag on the device (without it the
+                    device skips the SPL and installs the rest).
+
+            config OTA_PKG_ROLLBACK_INDEX
+                int "Anti-rollback index of the generated .kota package"
+                default 0
+                help
+                    Once a device confirms a package, it refuses packages with a
+                    lower index. Raise it for releases that must not be
+                    downgraded (e.g. security fixes).
+
+            config OTA_PKG_SIGN_KEY
+                string "PEM private key used to sign the generated .kota (empty = unsigned)"
+                default ""
+                help
+                    Signed with OTA_PUBKEY_ALGO (ECDSA-P256, RSA-2048-PSS or SM2).
+                    Relative paths are resolved against the SDK root. Export the
+                    matching device key with tools/gen_ota_pkg.py
+                    --export-pubkey-bin and set OTA_PUBKEY_FILE to it.
+        endif
+
 endmenu

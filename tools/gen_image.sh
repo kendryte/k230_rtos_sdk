@@ -245,4 +245,91 @@ else
 fi
 
 gen_ota_image "${SDK_BOARD_DIR}/genimage-sdcard-ota.cfg" "${image_name}_ota" || exit 1
+# Image file genimage installs into the first matching partition of the board layout
+genimage_part_image() {
+    awk -v parts="$2" '
+        BEGIN { n = split(parts, want, " ") }
+        $1 == "partition" { cur = $2; sub(/\{.*/, "", cur); hit = 0; for (i = 1; i <= n; i++) if (cur == want[i]) hit = 1 }
+        hit && /image[ \t]*=/ { v = $0; sub(/.*image[ \t]*=[ \t]*"/, "", v); sub(/".*/, "", v); print v; exit }
+    ' "$1"
+}
+
+sdk_path() {
+    case "$1" in
+        /*) echo "$1" ;;
+        *) echo "${SDK_SRC_ROOT_DIR}/$1" ;;
+    esac
+}
+
+if [ "${CONFIG_ENABLE_OTA}" = "y" ] && [ -f "${SDK_TOOLS_DIR}/gen_ota_pkg.py" ] && [ -f "${SDK_BUILD_IMAGES_DIR}/opensbi/opensbi_rtt_system.bin" ]; then
+    ota_chip="k230"
+    if [ "${CONFIG_BOARD_CHIP_K230D}" = "y" ]; then
+        ota_chip="k230d"
+    fi
+
+    # fw_ver_str holds 31 bytes: revision plus nncase version when it fits
+    ota_rev="${canmv_revision:-${rtsmart_revision:-local}}"
+    ota_ver_str="${ota_rev}_nncase${nncase_version}"
+    if [ "$(printf '%s' "${ota_ver_str}" | wc -c)" -gt 31 ]; then
+        ota_ver_str=$(python3 -c 'import sys; print(sys.argv[1].encode("utf-8")[:31].decode("utf-8", "ignore"), end="")' "${ota_rev}")
+        echo "OTA: version string shortened to '${ota_ver_str}'"
+    fi
+    # Monotonic build version (UTC YYMMDDHHMM); SOURCE_DATE_EPOCH keeps rebuilds reproducible.
+    # YYMMDDHHMM fits the 32-bit field only for 2000..2042, so the time is clamped to that range
+    # (a pre-2000 SOURCE_DATE_EPOCH such as 0 would otherwise overflow, and so would 2043+).
+    if [ -n "${OTA_FW_VERSION}" ]; then
+        ota_fw_version="${OTA_FW_VERSION}"
+    else
+        ota_epoch="${SOURCE_DATE_EPOCH:-$(date +%s)}"
+        if ! [[ "${ota_epoch}" =~ ^[0-9]+$ ]]; then
+            echo "OTA: SOURCE_DATE_EPOCH '${ota_epoch}' is not a number of seconds" >&2
+            exit 1
+        fi
+        if [ "${ota_epoch}" -lt 946684800 ]; then          # 2000-01-01 00:00:00 UTC
+            echo "OTA: build time is before 2000; fw_version clamped to 2000-01-01 00:00"
+            ota_epoch=946684800
+        elif [ "${ota_epoch}" -gt 2303683199 ]; then       # 2042-12-31 23:59:59 UTC
+            echo "OTA: build time is after 2042; fw_version clamped to 2042-12-31 23:59 (set OTA_FW_VERSION to override)"
+            ota_epoch=2303683199
+        fi
+        ota_fw_version=$(date -u -d "@${ota_epoch}" +%y%m%d%H%M | sed 's/^0*//')
+    fi
+
+    ota_pkg_args=(
+        --output "${SDK_BUILD_DIR}/${image_name}_ota.kota"
+        --chip "${ota_chip}"
+        --board "${CONFIG_BOARD}"
+        --fw-ver-str "${ota_ver_str}"
+        --fw-version "${ota_fw_version}"
+        --rollback-index "${CONFIG_OTA_PKG_ROLLBACK_INDEX:-0}"
+        --rtt "${SDK_BUILD_IMAGES_DIR}/opensbi/opensbi_rtt_system.bin"
+    )
+    if [ -f "${SDK_BUILD_IMAGES_DIR}/rtapp/rtapp.elf.gz" ]; then
+        ota_pkg_args+=(--rtapp "${SDK_BUILD_IMAGES_DIR}/rtapp/rtapp.elf.gz")
+    fi
+    if [ "${CONFIG_OTA_PKG_INCLUDE_SPL}" = "y" ]; then
+        # Package exactly the SPL file this board's layout installs (SPI media use the word-swapped one)
+        ota_spl_image=$(genimage_part_image "${SDK_BOARD_DIR}/${CONFIG_BOARD_GEN_IMAGE_CFG_FILE}" "spl spl_a")
+        if [ -z "${ota_spl_image}" ] || [ ! -f "${SDK_BUILD_IMAGES_DIR}/${ota_spl_image}" ]; then
+            echo "OTA: CONFIG_OTA_PKG_INCLUDE_SPL=y but no SPL image found for ${CONFIG_BOARD_GEN_IMAGE_CFG_FILE}" >&2
+            exit 1
+        fi
+        ota_pkg_args+=(--spl "${SDK_BUILD_IMAGES_DIR}/${ota_spl_image}")
+    fi
+    if [ -n "${CONFIG_OTA_PKG_SIGN_KEY}" ]; then
+        ota_key_path=$(realpath -m "$(sdk_path "${CONFIG_OTA_PKG_SIGN_KEY}")")
+        case "${ota_key_path}" in
+            "$(realpath -m "${SDK_SRC_ROOT_DIR}")"/*)
+                echo "OTA: WARNING: private signing key is inside the SDK worktree: ${ota_key_path}" >&2 ;;
+        esac
+        ota_sign_algo="ecdsa-p256"
+        if [ "${CONFIG_OTA_PUBKEY_ALGO_RSA2048_PSS}" = "y" ]; then
+            ota_sign_algo="rsa2048-pss"
+        elif [ "${CONFIG_OTA_PUBKEY_ALGO_SM2}" = "y" ]; then
+            ota_sign_algo="sm2"
+        fi
+        ota_pkg_args+=(--sign-algo "${ota_sign_algo}" --key "${ota_key_path}")
+    fi
+    python3 "${SDK_TOOLS_DIR}/gen_ota_pkg.py" "${ota_pkg_args[@]}" || exit 1
+fi
 gen_image "${SDK_BOARD_DIR}/${CONFIG_BOARD_GEN_IMAGE_CFG_FILE}" "$image_name" || exit 1
