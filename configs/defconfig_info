@@ -19,7 +19,9 @@ k230_rtos_01studio_emmc_defconfig|K230 CanMV 01 Studio, eMMC, RT-Smart firmware
 k230_rtos_dongshanpi_defconfig|K230 CanMV DongShanPi, RT-Smart firmware
 k230_rtos_dongshanpi_v3_defconfig|K230 CanMV DongshanPi V3, RT-Smart firmware
 k230_rtos_gt6700_defconfig|K230 CanMV GT6700, RT-Smart firmware
+k230_canmv_hiwonder_v2_defconfig|K230 CanMV Hiwonder V2, new ST7701 480x800 screen
 k230_rtos_hiwonder_defconfig|K230 CanMV Hiwonder, RT-Smart firmware
+k230_rtos_hiwonder_v2_defconfig|K230 CanMV Hiwonder V2, new ST7701 480x800 screen, RT-Smart firmware
 k230_rtos_lushanpi_defconfig|K230 CanMV Lushanpi, RT-Smart firmware
 k230_rtos_rtt_evb_defconfig|K230 CanMV RTT EVB, RT-Smart firmware
 k230_rtos_v1p0p1_defconfig|K230 CanMV V1.0 or V1.1, RT-Smart firmware
