@@ -33,12 +33,13 @@ endif
 SHELL := bash
 
 RTSMART_DEFCONFIG_FILE := $(SDK_RTSMART_SRC_DIR)/rtsmart/kernel/bsp/maix3/configs/$(RTSMART_DEFCONFIG)
+RTSMART_KCONFIG_FILES := $(shell find $(SDK_RTSMART_SRC_DIR)/rtsmart/kernel/bsp/maix3 $(SDK_RTSMART_SRC_DIR)/rtsmart/kernel/rt-thread -name 'Kconfig*' 2>/dev/null)
 RTSMART_FIRMWARE_STAGING_DIR := $(SDK_RTSMART_BUILD_DIR)/firmware
 RTSMART_FIRMWARE_IMAGE_DIR := $(SDK_BUILD_IMAGES_DIR)/bin/firmware
 
 .PHONY: all clean distclean menuconfig
 
-.parse_config: $(RTSMART_DEFCONFIG_FILE) $(SDK_CONFIG_HEADER)
+.parse_config: $(RTSMART_DEFCONFIG_FILE) $(SDK_CONFIG_HEADER) $(RTSMART_KCONFIG_FILES)
 	@export RTT_CC=gcc; \
 	export RTT_CC_PREFIX=$(CROSS_COMPILE_PREFIX); \
 	export RTT_EXEC_PATH=$(CROSS_COMPILE_DIR); \
